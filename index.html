@@ -57,7 +57,6 @@
 
         import React, { useState, useEffect, useRef, useMemo } from "https://esm.sh/react@18.2.0";
         import { createRoot } from "https://esm.sh/react-dom@18.2.0/client";
-        import { createPortal } from "https://esm.sh/react-dom@18.2.0";
         import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         import {
             Layout, BookOpen, Target, Settings, Plus, CheckCircle2, ArrowRight, Brain,
@@ -66,7 +65,8 @@
             ListTodo, CheckSquare, Square, AlertCircle, Book, Hourglass, Check, Gift,
             Chrome, Calendar, CalendarRange, GripVertical, ArrowUp, ArrowDown, Scale,
             Lightbulb, Flag, Activity, Ban, Bookmark, Eye, EyeOff, User, LogOut, LinkIcon, Globe, Search, Star, Sparkles, Coffee, Wind,
-            Quote, Loader2, ExternalLink, Pill, PiggyBank, Wallet, HeartPulse, Briefcase, Trophy, ScanLine, Zap, QrCode
+            Quote, Loader2, ExternalLink, Pill, PiggyBank, Wallet, HeartPulse, Briefcase, Trophy,
+            MapPin, ImagePlus, Crosshair, Navigation, ZoomIn, ZoomOut, Clock, Gamepad2
         } from "https://esm.sh/lucide-react@0.344.0?deps=react@18.2.0";
 
         const generateUUID = () => { if (typeof crypto !== 'undefined' && crypto.randomUUID) { return crypto.randomUUID(); } return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) { var r = Math.random() * 16 | 0, v = c == 'x' ? r : (r & 0x3 | 0x8); return v.toString(16); }); };
@@ -572,488 +572,165 @@
             );
         };
 
-        // ---------- Alpha Codes (warehouse postcode -> alpha code lookup, temporary) ----------
-        // Transcribed from the depot sheet. Ranges are postcode district numbers; "?" = unreadable on the sheet photo.
-        const ALPHA_SHEET = [
-            ['AB', 'A99+84'], ['AL', 'R36'], ['B', 'L55'], ['BA', 'X6'], ['BB', 'C75'], ['BD', 'E66'], ['BFPO', 'Q20'], ['BH', 'X14'], ['BL', 'C76'], ['BN', 'Q19'], ['BR', 'Q22'], ['BS', 'X5'],
-            ['BT1-18', 'C84'], ['BT19-58', 'C83'], ['BT60-94', 'C82'],
-            ['CA', 'C78'], ['CB', 'L48'], ['CF', 'X3'], ['CH', 'C74'], ['CM', 'R34'], ['CO', 'R34'], ['CR', 'Q22'], ['CT', 'R37'], ['CV', 'L57'], ['CW', 'C79'],
-            ['DA', 'R40'], ['DD', 'A95'], ['DE', 'E60'], ['DG', 'C78'], ['DH', 'E70'], ['DL', 'E70'], ['DN', 'E62'], ['DT', 'X14'], ['DY', 'L53'],
-            ['E', 'R32'], ['EC', 'Q27'], ['EH1-17,29-30,91,99', 'A98'], ['EH18-28,31-55', 'A97'], ['EN', 'R36'], ['EX', 'X12'], ['FK', 'A96'], ['FY', 'C75'],
-            ['G1-59,90', 'A91'], ['G60-84', 'A90'], ['GL', 'X7'], ['GU', 'Q24'], ['GY', 'Q29'],
-            ['HA', 'Q20'], ['HD', 'E67'], ['HG', 'E67'], ['HP', 'R36'], ['HR', 'L54'], ['HS', 'A86'], ['HU', 'E63'], ['HX', 'E67'],
-            ['IG', 'R32'], ['IM', 'L45'], ['IP', 'R41'], ['IV', 'A93'], ['JE', 'Q28'],
-            ['KA1-26,28-30', 'A89'], ['KA27', 'A86'], ['KT', 'Q25'], ['KW1-14', 'A92'], ['KW15-17', 'A86'], ['KY', 'A96'],
-            ['L', 'C80'], ['LA', 'C75'], ['LD', 'X4'], ['LE', 'L58'], ['LL', 'C74'], ['LN', 'E65'], ['LS', 'E68'], ['LU', 'R36'],
-            ['M', 'C77'], ['ME', 'R38'], ['MK', 'L57'], ['ML', 'A88'],
-            ['N', 'Q25'], ['NE', 'E71'], ['NG', 'E60'], ['NN', 'L56'], ['NP', 'X4'], ['NR', 'L46'], ['NW', 'Q30'], ['OL', 'C76'], ['OX', 'X8'],
-            ['PA1-19,33-40', 'A87'], ['PA20-32,41-80', 'A86'], ['PE', 'L47'], ['PH1-18', 'A95'], ['PH19-50', 'A92'], ['PL', 'X11'], ['PO', 'X16'], ['PR', 'C75'],
-            ['RG', 'X9'], ['RH', 'Q19'], ['RM', 'R32'],
-            ['S', 'E64'], ['SA', 'X2'], ['SE', 'Q33'], ['SG', 'R36'], ['SK', 'C76'], ['SL', 'Q20'], ['SM', 'Q22'], ['SN', 'X8'], ['SO', 'X15'], ['SP', 'X15'], ['SR', 'E71'], ['SS', 'R35'], ['ST', 'L52'], ['SW', 'Q26'], ['SY', 'C73'],
-            ['TA', 'X6'], ['TD', 'A94'], ['TF', 'L53'], ['TN', 'R39'], ['TQ', 'X12'], ['TR', 'X10'], ['TS', 'E69'], ['TW', 'Q25'], ['UB', 'Q20'],
-            ['W1', 'Q27'], ['W2-14', 'Q21'], ['WA', 'C79'], ['WC', 'Q27'], ['WD', 'R36'], ['WF', 'E66'], ['WN', 'C79'], ['WR', 'L54'], ['WS', 'L51'], ['WV', 'L53'],
-            ['YO', 'E68'], ['ZE', 'A86']
-        ].map(([label, code, colourHint]) => {
-            const m = label.match(/^([A-Z]+)(.*)$/);
-            const ranges = m[2] ? m[2].split(',').map(part => { const [a, b] = part.split('-').map(Number); return [a, b ?? a]; }) : null;
-            return { label, area: m[1], ranges, code, colourHint };
+        // ---------- GTA 6 Map Locator: identify where a screenshot was taken in Leonida (Gemini vision) ----------
+        // Downscale an uploaded image to a JPEG data URL so requests and local storage stay small
+        const shrinkImage = (file, maxSide = 1600, quality = 0.85) => new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onerror = () => reject(new Error("Couldn't read that file."));
+            reader.onload = () => {
+                const img = new Image();
+                img.onerror = () => reject(new Error("That file isn't an image the browser can open."));
+                img.onload = () => {
+                    const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+                    const c = document.createElement('canvas');
+                    c.width = Math.round(img.naturalWidth * scale); c.height = Math.round(img.naturalHeight * scale);
+                    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+                    resolve(c.toDataURL('image/jpeg', quality));
+                };
+                img.src = reader.result;
+            };
+            reader.readAsDataURL(file);
         });
-        // The sheet colour-codes by the code's first letter
-        const ALPHA_COLOURS = {
-            A: 'bg-zinc-400 text-zinc-900', C: 'bg-red-700 text-white', E: 'bg-green-600 text-white', L: 'bg-blue-600 text-white',
-            Q: 'bg-yellow-300 text-zinc-900', X: 'bg-orange-400 text-zinc-900', R: 'bg-white text-zinc-900 border border-zinc-300'
-        };
-        const alphaColour = (code, hint) => ALPHA_COLOURS[(code && code !== '?' ? code[0] : hint) || ''] || 'bg-zinc-200 text-zinc-500';
-        const parsePostcode = (raw) => {
-            const s = (raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-            const m = s.match(/^([A-Z]+)(\d+)?/);
-            return m ? { clean: s, area: m[1], district: m[2] != null ? Number(m[2]) : null } : null;
-        };
-        // Full postcodes end in digit+2 letters (inward code); peel it off so "B11AA" reads as district 1, not 11
-        const districtOf = (clean, area) => {
-            let rest = clean.slice(area.length);
-            if (rest.length >= 5 || /^\d[A-Z\d]?\d[A-Z]{2}$/.test(rest)) rest = rest.replace(/\d[A-Z]{2}$/, '');
-            const d = rest.match(/^\d+/);
-            return d ? Number(d[0]) : null;
-        };
-        const lookupAlpha = (raw, overrides) => {
-            const p = parsePostcode(raw);
-            if (!p) return { status: 'empty' };
-            // If a space was typed, everything before it is the outward code (so "BT1 9" stays district 1)
-            const parts = (raw || '').trim().toUpperCase().split(/\s+/);
-            const outward = parts.length > 1 ? parts[0].replace(/[^A-Z0-9]/g, '') : null;
-            const district = outward && outward.startsWith(p.area) ? (outward.slice(p.area.length).match(/^\d+/) ? Number(outward.slice(p.area.length).match(/^\d+/)[0]) : null) : districtOf(p.clean, p.area);
-            const entries = ALPHA_SHEET.filter(e => e.area === p.area).map(e => ({ ...e, code: overrides[e.label] || e.code }));
-            if (!entries.length) {
-                const partial = ALPHA_SHEET.filter(e => e.area.startsWith(p.area));
-                return partial.length && district == null ? { status: 'partial', options: partial.map(e => ({ ...e, code: overrides[e.label] || e.code })) } : { status: 'none', area: p.area };
-            }
-            if (district == null) return entries.length === 1 && !entries[0].ranges ? { status: 'match', entry: entries[0], area: p.area } : { status: 'needDistrict', options: entries, area: p.area };
-            const hit = entries.find(e => !e.ranges || e.ranges.some(([a, b]) => district >= a && district <= b));
-            return hit ? { status: 'match', entry: hit, area: p.area, district } : { status: 'none', area: p.area, district, options: entries };
+        const loadLocal = (key, fallback) => { try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch { return fallback; } };
+        const saveLocal = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; } };
+        const GTA_CONFIDENCE = {
+            high: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300',
+            medium: 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300',
+            low: 'bg-zinc-200 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300'
         };
 
-        // ---------- Scan mode: read the postcode off a parcel label with the camera (on-device OCR) ----------
-        const TESSERACT_URL = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
-        let ocrWorkerPromise = null;
-        const getOcrWorker = () => {
-            if (!ocrWorkerPromise) {
-                ocrWorkerPromise = (async () => {
-                    if (!window.Tesseract) await new Promise((resolve, reject) => {
-                        const s = document.createElement('script');
-                        s.src = TESSERACT_URL; s.onload = resolve;
-                        s.onerror = () => reject(new Error("Couldn't load the text reader. Check your connection."));
-                        document.head.appendChild(s);
-                    });
-                    const worker = await window.Tesseract.createWorker('eng');
-                    // Lowercase is allowed so headings like "Return" and "Destination" survive (postcodes are upper-cased when parsed)
-                    await worker.setParameters({ tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 ', tessedit_pageseg_mode: '11' });
-                    return worker;
-                })().catch(e => { ocrWorkerPromise = null; throw e; });
-            }
-            return ocrWorkerPromise;
-        };
-        const ALPHA_AREAS = new Set(ALPHA_SHEET.map(e => e.area));
-        // Clean up a camera crop before OCR: greyscale, even out glare/shadows (divide by a blurred background),
-        // then blank out barcode and 2D-code bands, which otherwise stop Tesseract reading the text around them
-        const prepareForOcr = (ctx, w, h) => {
-            const img = ctx.getImageData(0, 0, w, h), px = img.data, n = w * h;
-            const g = new Float32Array(n);
-            for (let i = 0; i < n; i++) g[i] = 0.299 * px[i * 4] + 0.587 * px[i * 4 + 1] + 0.114 * px[i * 4 + 2];
-            const sat = new Float64Array((w + 1) * (h + 1));
-            for (let y = 0; y < h; y++) { let row = 0; for (let x = 0; x < w; x++) { row += g[y * w + x]; sat[(y + 1) * (w + 1) + x + 1] = sat[y * (w + 1) + x + 1] + row; } }
-            const r = Math.max(10, Math.round(w / 40));
-            let sum = 0;
-            for (let y = 0; y < h; y++) {
-                const y0 = Math.max(0, y - r), y1 = Math.min(h, y + r + 1);
-                for (let x = 0; x < w; x++) {
-                    const x0 = Math.max(0, x - r), x1 = Math.min(w, x + r + 1);
-                    const bg = (sat[y1 * (w + 1) + x1] - sat[y0 * (w + 1) + x1] - sat[y1 * (w + 1) + x0] + sat[y0 * (w + 1) + x0]) / ((y1 - y0) * (x1 - x0));
-                    const v = Math.min(255, g[y * w + x] / Math.max(bg, 1) * 235);
-                    g[y * w + x] = v; sum += v;
-                }
-            }
-            const darkCut = (sum / n) * 0.65;
-            const busy = new Uint8Array(h), dens = new Float32Array(h), same = new Float32Array(h);
-            for (let y = 0; y < h; y++) {
-                let dark = 0, trans = 0, eq = 0; const y3 = Math.min(h - 1, y + 3);
-                for (let x = 0; x < w; x++) {
-                    const d = g[y * w + x] < darkCut;
-                    dark += d; if (x && d !== (g[y * w + x - 1] < darkCut)) trans++;
-                    if (d === (g[y3 * w + x] < darkCut)) eq++;
-                }
-                dens[y] = dark / w; same[y] = eq / w; busy[y] = trans / w > 0.07 && dens[y] > 0.15;
-            }
-            const minRun = Math.round(30 * w / 1000);
-            for (let y = 0; y < h;) {
-                if (!busy[y]) { y++; continue; }
-                let e = y, s = 0, d = 0;
-                while (e < h && busy[e]) { s += same[e]; d += dens[e]; e++; }
-                const len = e - y;
-                // Barcode bands are tall and identical row to row; 2D codes are tall and very dense. Text lines are short.
-                if (len >= minRun && (s / len >= 0.94 || d / len >= 0.3)) for (let k = Math.max(0, y - 4); k < Math.min(h, e + 4); k++) g.fill(255, k * w, (k + 1) * w);
-                y = e;
-            }
-            for (let i = 0; i < n; i++) { px[i * 4] = px[i * 4 + 1] = px[i * 4 + 2] = g[i]; }
-            ctx.putImageData(img, 0, 0);
-        };
-        // OCR often swaps look-alike characters; postcodes have fixed letter/digit positions so we can correct them
-        const TO_LETTER = { '0': 'O', '1': 'I', '2': 'Z', '5': 'S', '6': 'G', '8': 'B' };
-        const TO_DIGIT = { O: '0', Q: '0', D: '0', I: '1', L: '1', Z: '2', S: '5', G: '6', B: '8' };
-        const fixChars = (s, kinds) => {
-            let fixes = 0;
-            const out = s.split('').map((c, i) => {
-                const want = kinds[i];
-                if (want === 'L' && /\d/.test(c)) { fixes++; return TO_LETTER[c] || c; }
-                if (want === 'D' && /[A-Z]/.test(c)) { fixes++; return TO_DIGIT[c] || c; }
-                return c;
-            }).join('');
-            return { out, fixes };
-        };
-        const OUTWARD_SHAPES = { 2: ['LD'], 3: ['LDD', 'LLD', 'LDL'], 4: ['LLDD', 'LLDL'] };
-        // Only central London districts have a letter after the district number (e.g. SW1A, EC1A, W1T)
-        const LETTER_DISTRICT_AREAS = new Set(['E', 'EC', 'N', 'NW', 'SE', 'SW', 'W', 'WC']);
-        // Label headings, matched loosely because OCR often garbles them (e.g. "Returmzs", "Relerence")
-        const editDistance = (a, b) => {
-            const dp = Array.from({ length: a.length + 1 }, (_, i) => [i]);
-            for (let j = 1; j <= b.length; j++) dp[0][j] = j;
-            for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-            return dp[a.length][b.length];
-        };
-        const isSenderWord = (t) => t === 'FROM' || t === 'SENDER' || t.startsWith('RETUR') || editDistance(t, 'RETURN') <= 1;
-        const isRecipientWord = (t) => ['DELIVER', 'DELIVERY', 'SHIP', 'RECIPIENT', 'CONSIGNEE'].includes(t) || t.startsWith('DESTIN') || (t.length >= 9 && editDistance(t, 'DESTINATION') <= 2);
-        // On Evri-style labels the return postcode sits directly above the "Reference" row
-        const isReferenceWord = (t) => t.startsWith('REFER') || (t.length >= 7 && editDistance(t, 'REFERENCE') <= 2);
-        const readPostcodes = (text) => {
-            const tokens = (text || '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim().split(' ').filter(Boolean);
-            const found = new Map();
-            let senderContext = false;
-            tokens.forEach((t, i) => {
-                // A postcode that follows "return/from/sender" is probably the sender's, so rank it last
-                // "Return Helper" is a returns company name (e.g. on Evri labels), not the return-address heading
-                if (isSenderWord(t) && !/^HELPERS?$/.test(tokens[i + 1] || '')) senderContext = true;
-                if (isRecipientWord(t) || (t === 'TO' && !isSenderWord(tokens[i - 1] || ''))) senderContext = false;
-                const nextFew = tokens.slice(i + 1, i + 6);
-                const pairs = [];
-                if (tokens[i + 1] && tokens[i + 1].length === 3 && t.length >= 2 && t.length <= 4) pairs.push([t, tokens[i + 1]]);
-                if (t.length >= 5 && t.length <= 7) pairs.push([t.slice(0, -3), t.slice(-3)]);
-                pairs.forEach(([o, inw]) => {
-                    // Both halves of a real postcode contain letters; all-digit text (phone numbers, foreign postcodes) can't be one
-                    if (!/[A-Z]/.test(o) || !/[A-Z]/.test(inw)) return;
-                    const inward = fixChars(inw, 'DLL');
-                    if (!/^\d[A-Z]{2}$/.test(inward.out)) return;
-                    (OUTWARD_SHAPES[o.length] || []).forEach(shape => {
-                        const outward = fixChars(o, shape);
-                        const m = outward.out.match(/^([A-Z]{1,2})\d([A-Z\d]?)$/);
-                        if (!m || !ALPHA_AREAS.has(m[1])) return;
-                        if (/[A-Z]/.test(m[2]) && !LETTER_DISTRICT_AREAS.has(m[1])) return;
-                        const postcode = `${outward.out} ${inward.out}`;
-                        const fixes = outward.fixes + inward.fixes;
-                        if (fixes > 2) return;
-                        const followedByReference = nextFew.some(isReferenceWord);
-                        const cand = { postcode, fixes, sender: senderContext || followedByReference, order: i };
-                        const prev = found.get(postcode);
-                        if (!prev || cand.fixes < prev.fixes) found.set(postcode, cand);
-                    });
-                });
-            });
-            return [...found.values()].sort((a, b) => (a.sender - b.sender) || (a.fixes - b.fixes) || (a.order - b.order));
-        };
-
-        const ScanMode = ({ overrides, onClose, onScanned }) => {
-            const videoRef = useRef(null);
-            const boxRef = useRef(null);
-            const streamRef = useRef(null);
-            const lastSeenRef = useRef({ postcode: null, count: 0 });
-            const currentRef = useRef(null);
-            const [status, setStatus] = useState('starting');
+        const GtaMapView = ({ userId, onLocate }) => {
+            const historyKey = `lifeos_gta_history_${userId}`, mapKey = `lifeos_gta_map_${userId}`;
+            const [shot, setShot] = useState(null);
+            const [result, setResult] = useState(null);
+            const [mapImage, setMapImage] = useState(() => loadLocal(mapKey, null));
+            const [history, setHistory] = useState(() => loadLocal(historyKey, []));
+            const [busy, setBusy] = useState(false);
             const [error, setError] = useState(null);
-            const [current, setCurrent] = useState(null);
-            const [torchOn, setTorchOn] = useState(false);
-            const [torchAvailable, setTorchAvailable] = useState(false);
-            const [flash, setFlash] = useState(false);
+            const [zoomed, setZoomed] = useState(false);
+            const [dragOver, setDragOver] = useState(false);
+            const shotInputRef = useRef(null), mapInputRef = useRef(null), mapScrollRef = useRef(null);
 
+            const locate = async (image) => {
+                setShot(image); setResult(null); setError(null); setBusy(true); setZoomed(false);
+                try {
+                    const res = await onLocate(image, mapImage);
+                    setResult(res);
+                    // Keep a small preview in history so past lookups can be revisited
+                    const thumb = await new Promise(resolve => { const i = new Image(); i.onload = () => { const c = document.createElement('canvas'); const s = 220 / Math.max(i.width, i.height); c.width = Math.round(i.width * s); c.height = Math.round(i.height * s); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); resolve(c.toDataURL('image/jpeg', 0.7)); }; i.onerror = () => resolve(null); i.src = image; });
+                    setHistory(prev => { const next = [{ id: generateUUID(), at: Date.now(), thumb, result: res }, ...prev].slice(0, 15); saveLocal(historyKey, next); return next; });
+                } catch (e) { setError(e.message || "Couldn't analyse that screenshot."); }
+                finally { setBusy(false); }
+            };
+            const handleShotFile = async (file) => {
+                if (!file || !file.type.startsWith('image/')) { setError("Choose a screenshot image (PNG or JPG)."); return; }
+                try { locate(await shrinkImage(file)); } catch (e) { setError(e.message); }
+            };
+            const handleMapFile = async (file) => {
+                if (!file || !file.type.startsWith('image/')) return;
+                try {
+                    const img = await shrinkImage(file, 2048, 0.8);
+                    setMapImage(img);
+                    if (!saveLocal(mapKey, img)) setError("Map added for now, but it's too big to remember after a reload. Try a smaller image.");
+                } catch (e) { setError(e.message); }
+            };
+            const removeMap = () => { setMapImage(null); try { localStorage.removeItem(mapKey); } catch { /* ignore */ } };
+
+            // Paste a screenshot straight from the clipboard (Ctrl/Cmd+V)
             useEffect(() => {
-                let active = true;
-                const canvas = document.createElement('canvas');
-                (async () => {
-                    try {
-                        if (!navigator.mediaDevices?.getUserMedia) throw new Error("This browser can't use the camera. Open the site in Safari or Chrome over https.");
-                        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
-                        if (!active) { stream.getTracks().forEach(t => t.stop()); return; }
-                        streamRef.current = stream;
-                        const track = stream.getVideoTracks()[0];
-                        const caps = track.getCapabilities ? track.getCapabilities() : {};
-                        if (caps.torch) setTorchAvailable(true);
-                        if (caps.focusMode && caps.focusMode.includes('continuous')) track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
-                        videoRef.current.srcObject = stream;
-                        await videoRef.current.play().catch(() => {});
-                        setStatus('loading');
-                        const worker = await getOcrWorker();
-                        if (!active) return;
-                        setStatus('scanning');
-                        while (active) {
-                            const v = videoRef.current, box = boxRef.current;
-                            if (v && box && v.videoWidth) {
-                                // Map the on-screen guide box onto the video frame (video is object-cover scaled)
-                                const vr = v.getBoundingClientRect(), br = box.getBoundingClientRect();
-                                const scale = Math.max(vr.width / v.videoWidth, vr.height / v.videoHeight);
-                                const ox = (vr.width - v.videoWidth * scale) / 2, oy = (vr.height - v.videoHeight * scale) / 2;
-                                const sx = Math.max(0, (br.left - vr.left - ox) / scale), sy = Math.max(0, (br.top - vr.top - oy) / scale);
-                                const sw = Math.min(v.videoWidth - sx, br.width / scale), sh = Math.min(v.videoHeight - sy, br.height / scale);
-                                const outW = Math.round(Math.min(1400, Math.max(1000, sw)));
-                                canvas.width = outW; canvas.height = Math.round(sh * outW / sw);
-                                const ctx = canvas.getContext('2d', { willReadFrequently: true });
-                                ctx.drawImage(v, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
-                                prepareForOcr(ctx, canvas.width, canvas.height);
-                                const { data } = await worker.recognize(canvas);
-                                if (!active) return;
-                                const hits = readPostcodes(data.text);
-                                const best = hits[0];
-                                if (best) {
-                                    const seen = lastSeenRef.current;
-                                    seen.count = seen.postcode === best.postcode ? seen.count + 1 : 1;
-                                    seen.postcode = best.postcode;
-                                    // A clean read is trusted straight away; a read that needed character fixes must repeat once
-                                    if ((best.fixes === 0 || seen.count >= 2) && currentRef.current?.postcode !== best.postcode) {
-                                        const res = lookupAlpha(best.postcode, overrides);
-                                        if (best.sender) {
-                                            // Only a return/sender postcode is visible: never show its code as the answer
-                                            const item = { postcode: best.postcode, returnOnly: true };
-                                            currentRef.current = item; setCurrent(item);
-                                        } else if (res.status === 'match') {
-                                            const item = { postcode: best.postcode, code: res.entry.code, hint: res.entry.colourHint, label: res.entry.label };
-                                            currentRef.current = item; setCurrent(item); onScanned(item);
-                                            setFlash(true); setTimeout(() => setFlash(false), 250);
-                                            if (navigator.vibrate) navigator.vibrate(80);
-                                        }
-                                    }
-                                }
-                            }
-                            await new Promise(r => setTimeout(r, 120));
-                        }
-                    } catch (e) {
-                        if (!active) return;
-                        setError(e.name === 'NotAllowedError' ? "Camera permission was blocked. Allow camera access for this site in your browser settings, then try again." : (e.message || "Couldn't start the camera."));
-                        setStatus('error');
-                    }
-                })();
-                return () => { active = false; streamRef.current?.getTracks().forEach(t => t.stop()); };
-            }, []);
+                const onPaste = (e) => {
+                    const item = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith('image/'));
+                    if (item && !busy) { e.preventDefault(); handleShotFile(item.getAsFile()); }
+                };
+                window.addEventListener('paste', onPaste);
+                return () => window.removeEventListener('paste', onPaste);
+            }, [busy, mapImage]);
 
-            const toggleTorch = async () => {
-                const track = streamRef.current?.getVideoTracks()[0];
-                if (!track) return;
-                try { await track.applyConstraints({ advanced: [{ torch: !torchOn }] }); setTorchOn(!torchOn); } catch { setTorchAvailable(false); }
-            };
-            const statusText = { starting: 'Starting camera...', loading: 'Loading text reader (first time takes a few seconds)...', scanning: current ? 'Point at the next parcel' : 'Point the box at the postcode', error: '' }[status];
-
-            // Portal to <body> so the overlay always covers the full screen, above the app's own fixed bars
-            return createPortal(React.createElement("div", { className: "fixed inset-0 z-[200] bg-black flex flex-col" },
-                React.createElement("div", { className: "relative flex-1 overflow-hidden" },
-                    React.createElement("video", { ref: videoRef, playsInline: true, muted: true, autoPlay: true, className: "absolute inset-0 w-full h-full object-cover" }),
-                    // Guide box with darkened surroundings
-                    React.createElement("div", { ref: boxRef, className: `absolute left-1/2 -translate-x-1/2 top-[18%] w-[90%] max-w-xl h-[28%] rounded-2xl border-4 transition-colors ${flash ? 'border-emerald-400' : 'border-white'} shadow-[0_0_0_9999px_rgba(0,0,0,0.55)]` }),
-                    React.createElement("div", { className: "absolute top-0 inset-x-0 flex items-center justify-between p-4 pt-[max(1rem,env(safe-area-inset-top))]" },
-                        React.createElement("button", { onClick: onClose, className: "w-12 h-12 rounded-full bg-black/60 text-white flex items-center justify-center active:scale-90", title: "Close scan mode" }, React.createElement(X, { size: 26 })),
-                        React.createElement("span", { className: "px-3 py-1.5 rounded-full bg-black/60 text-white text-sm font-semibold flex items-center gap-2" }, status !== 'scanning' && status !== 'error' && React.createElement(Loader2, { size: 14, className: "animate-spin" }), statusText || 'Scan mode'),
-                        torchAvailable ? React.createElement("button", { onClick: toggleTorch, className: `w-12 h-12 rounded-full flex items-center justify-center active:scale-90 ${torchOn ? 'bg-yellow-300 text-zinc-900' : 'bg-black/60 text-white'}`, title: "Torch" }, React.createElement(Zap, { size: 22 })) : React.createElement("div", { className: "w-12" })
-                    ),
-                    error && React.createElement("div", { className: "absolute inset-x-4 top-1/2 -translate-y-1/2 p-5 rounded-2xl bg-white dark:bg-zinc-900 text-center" },
-                        React.createElement("p", { className: "font-bold text-zinc-900 dark:text-white mb-1" }, "Scan mode couldn't start"),
-                        React.createElement("p", { className: "text-sm text-zinc-600 dark:text-zinc-300" }, error),
-                        React.createElement("button", { onClick: onClose, className: "mt-4 px-5 py-2.5 rounded-xl bg-orange-500 text-white font-bold" }, "Type postcode instead"))
-                ),
-                // Result
-                React.createElement("div", { className: "bg-zinc-950 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]" },
-                    current?.returnOnly
-                        ? React.createElement("div", { className: "h-36 rounded-3xl bg-amber-400 text-zinc-900 flex flex-col items-center justify-center text-center px-5" },
-                            React.createElement("span", { className: "text-2xl font-black" }, "Return address only"),
-                            React.createElement("span", { className: "text-sm font-semibold mt-1" }, `${current.postcode} is the sender's postcode. Aim at the destination postcode.`))
-                    : current
-                        ? React.createElement("div", { className: `relative h-36 rounded-3xl flex items-center justify-center ${alphaColour(current.code, current.hint)}` },
-                            React.createElement("span", { className: "absolute top-3 left-4 text-base font-bold font-mono opacity-80" }, current.postcode),
-                            React.createElement("span", { className: `${current.code.length <= 3 ? 'text-[6rem]' : current.code.length === 4 ? 'text-[4.75rem]' : 'text-[3.25rem]'} leading-none font-black font-mono tracking-tight` }, current.code === '?' ? '??' : current.code))
-                        : React.createElement("div", { className: "h-36 rounded-3xl border-4 border-dashed border-zinc-700 flex items-center justify-center text-zinc-400 font-medium px-6 text-center" }, "The alpha code will appear here")
-                )
-            ), document.body);
-        };
-
-        // ---------- Sharing the Alpha Codes page with colleagues (QR code + link, no login needed) ----------
-        const QR_LIB_URL = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
-        let qrLibPromise = null;
-        const loadQrLib = () => {
-            if (window.qrcode) return Promise.resolve(window.qrcode);
-            if (!qrLibPromise) qrLibPromise = new Promise((resolve, reject) => {
-                const s = document.createElement('script');
-                s.src = QR_LIB_URL; s.onload = () => resolve(window.qrcode);
-                s.onerror = () => { qrLibPromise = null; reject(new Error("Couldn't load the QR code maker. Check your connection.")); };
-                document.head.appendChild(s);
-            });
-            return qrLibPromise;
-        };
-        // The shared link is <site>#alpha, plus any corrected codes so colleagues see the same codes as you
-        const buildAlphaShareUrl = (overrides = {}) => {
-            const base = window.location.origin + window.location.pathname;
-            const fixes = Object.entries(overrides).filter(([label, code]) => code && ALPHA_SHEET.some(e => e.label === label)).map(([label, code]) => `${label}=${code}`).join(';');
-            return `${base}#alpha${fixes ? '?c=' + encodeURIComponent(fixes) : ''}`;
-        };
-        const readAlphaShareHash = () => {
-            const h = window.location.hash || '';
-            if (!/^#alpha(\?|$)/i.test(h)) return null;
-            const m = h.match(/[?&]c=([^&]*)/);
-            const overrides = {};
-            if (m) decodeURIComponent(m[1]).split(';').forEach(pair => {
-                const i = pair.lastIndexOf('=');
-                const label = pair.slice(0, i), code = pair.slice(i + 1).toUpperCase();
-                if (i > 0 && ALPHA_SHEET.some(e => e.label === label) && /^[A-Z0-9+]{1,8}$/.test(code)) overrides[label] = code;
-            });
-            return { overrides };
-        };
-
-        const AlphaShareModal = ({ overrides, onClose }) => {
-            const url = buildAlphaShareUrl(overrides);
-            const sharedCount = Object.keys(overrides).filter(label => overrides[label] && ALPHA_SHEET.some(e => e.label === label)).length;
-            const [qr, setQr] = useState(null);
-            const [error, setError] = useState(null);
-            const [copied, setCopied] = useState(false);
+            const point = result?.point && Number.isFinite(result.point.x) && Number.isFinite(result.point.y) ? { x: Math.min(1000, Math.max(0, result.point.x)) / 10, y: Math.min(1000, Math.max(0, result.point.y)) / 10 } : null;
             useEffect(() => {
-                loadQrLib().then(make => { const q = make(0, 'M'); q.addData(url); q.make(); setQr(q); }).catch(e => setError(e.message));
-            }, [url]);
-            useEffect(() => { const esc = (e) => { if (e.key === 'Escape') onClose(); }; window.addEventListener('keydown', esc); return () => window.removeEventListener('keydown', esc); }, [onClose]);
-            const copy = async () => {
-                try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1800); }
-                catch { window.prompt("Copy this link:", url); }
-            };
-            const share = () => navigator.share({ title: 'Alpha Codes', text: 'Type or scan a parcel postcode to get its alpha code:', url }).catch(() => {});
-            const saveImage = () => { const a = document.createElement('a'); a.href = qr.createDataURL(12, 4); a.download = 'alpha-codes-qr.gif'; a.click(); };
-            // Draw the QR as an SVG of dark squares (crisp at any size, no innerHTML needed)
-            const qrSvg = () => {
-                const n = qr.getModuleCount(), m = 4, cells = [];
-                for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) cells.push(`M${c + m} ${r + m}h1v1h-1z`);
-                return React.createElement("svg", { viewBox: `0 0 ${n + m * 2} ${n + m * 2}`, className: "w-full h-auto block", shapeRendering: "crispEdges", role: "img", "aria-label": "QR code linking to the Alpha Codes page" },
-                    React.createElement("rect", { width: "100%", height: "100%", fill: "#fff" }),
-                    React.createElement("path", { d: cells.join(''), fill: "#000" }));
-            };
-            return createPortal(React.createElement("div", { className: "fixed inset-0 z-[210] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4", onClick: onClose },
-                React.createElement("div", { onClick: e => e.stopPropagation(), className: "w-full max-w-sm rounded-3xl bg-white dark:bg-zinc-900 p-5 shadow-2xl" },
-                    React.createElement("div", { className: "flex items-start justify-between gap-3 mb-3" },
-                        React.createElement("div", null,
-                            React.createElement("h3", { className: "text-xl font-black text-zinc-900 dark:text-white" }, "Share with colleagues"),
-                            React.createElement("p", { className: "text-sm text-zinc-500 dark:text-zinc-400" }, "They scan this with their phone camera and go straight to Alpha Codes. No login needed.")),
-                        React.createElement("button", { onClick: onClose, className: "p-2 -m-1 rounded-full text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200", title: "Close" }, React.createElement(X, { size: 22 }))),
-                    React.createElement("div", { className: "rounded-2xl border-4 border-orange-400 overflow-hidden bg-white" },
-                        qr ? qrSvg() : React.createElement("div", { className: "aspect-square flex items-center justify-center text-zinc-400" }, error ? React.createElement("p", { className: "text-sm text-red-600 px-6 text-center" }, error) : React.createElement(Loader2, { className: "animate-spin" }))),
-                    React.createElement("p", { className: "mt-3 text-xs font-mono text-zinc-500 dark:text-zinc-400 break-all select-all" }, url),
-                    sharedCount > 0 && React.createElement("p", { className: "mt-1 text-xs text-emerald-600 dark:text-emerald-400 font-medium" }, `Includes your ${sharedCount} corrected code${sharedCount === 1 ? '' : 's'}.`),
-                    React.createElement("div", { className: "grid grid-cols-2 gap-2 mt-4" },
-                        React.createElement("button", { onClick: copy, className: "py-3 rounded-xl bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 text-sm font-bold active:scale-95" }, copied ? "Copied ✓" : "Copy link"),
-                        navigator.share
-                            ? React.createElement("button", { onClick: share, className: "py-3 rounded-xl bg-orange-500 text-white text-sm font-bold active:scale-95" }, "Send…")
-                            : React.createElement("button", { onClick: saveImage, disabled: !qr, className: "py-3 rounded-xl bg-orange-500 text-white text-sm font-bold active:scale-95 disabled:opacity-40" }, "Save QR image"))
-                )), document.body);
-        };
+                const box = mapScrollRef.current;
+                if (zoomed && point && box) requestAnimationFrame(() => { box.scrollLeft = box.scrollWidth * point.x / 100 - box.clientWidth / 2; box.scrollTop = box.scrollHeight * point.y / 100 - box.clientHeight / 2; });
+            }, [zoomed, result]);
 
-        // Standalone page colleagues land on from the QR code: just Alpha Codes, no LifeOS login.
-        // Corrections they make are kept in their own browser; the sharer's corrections come in via the link.
-        const ALPHA_LOCAL_OVERRIDES_KEY = 'lifeos_alpha_overrides';
-        const AlphaSharePage = ({ linkOverrides }) => {
-            const [localOverrides, setLocalOverrides] = useState(() => { try { return JSON.parse(localStorage.getItem(ALPHA_LOCAL_OVERRIDES_KEY)) || {}; } catch { return {}; } });
-            const setOverride = (label, code) => setLocalOverrides(prev => {
-                const next = { ...prev }; if (code) next[label] = code; else delete next[label];
-                try { localStorage.setItem(ALPHA_LOCAL_OVERRIDES_KEY, JSON.stringify(next)); } catch { /* storage unavailable */ }
-                return next;
-            });
-            return React.createElement("div", { className: "min-h-screen bg-zinc-50 dark:bg-zinc-950 pt-4 px-3" },
-                React.createElement(AlphaCodeView, { overrides: { ...linkOverrides, ...localOverrides }, onSetOverride: setOverride, shared: true }));
-        };
+            const card = "rounded-3xl bg-white/80 dark:bg-zinc-900/60 border border-zinc-200 dark:border-white/5 p-5";
+            const list = (title, items) => Array.isArray(items) && items.length > 0 && React.createElement("div", null,
+                React.createElement("h4", { className: "text-[11px] font-bold uppercase tracking-widest text-zinc-400 mb-1.5" }, title),
+                React.createElement("ul", { className: "space-y-1 list-disc pl-5 text-sm text-zinc-700 dark:text-zinc-300" }, items.map((x, i) => React.createElement("li", { key: i }, x))));
 
-        const AlphaCodeView = ({ overrides = {}, onSetOverride, shared = false }) => {
-            const [query, setQuery] = useState("");
-            const [recent, setRecent] = useState([]);
-            const [editing, setEditing] = useState(null);
-            const [editValue, setEditValue] = useState("");
-            const [showSheet, setShowSheet] = useState(false);
-            const [scanning, setScanning] = useState(false);
-            const [sharing, setSharing] = useState(false);
-            const inputRef = useRef(null);
-            const result = lookupAlpha(query, overrides);
-            const unclear = ALPHA_SHEET.filter(e => !overrides[e.label] && e.code === '?');
-
-            const remember = () => {
-                if (result.status !== 'match') return;
-                const item = { q: query.toUpperCase().trim(), code: result.entry.code, hint: result.entry.colourHint };
-                setRecent(prev => [item, ...prev.filter(r => r.q !== item.q)].slice(0, 8));
-                setQuery(""); inputRef.current?.focus();
-            };
-            const handleScanned = (item) => setRecent(prev => [{ q: item.postcode, code: item.code, hint: item.hint }, ...prev.filter(r => r.q !== item.postcode)].slice(0, 8));
-            const closeScan = () => { setScanning(false); if (recent[0]) setQuery(recent[0].q); };
-            const saveEdit = () => { const v = editValue.trim().toUpperCase(); onSetOverride(editing, v || null); setEditing(null); };
-            const codeBadge = (code, hint, size = "text-sm px-2.5 py-1") => React.createElement("span", { className: `inline-flex items-center justify-center rounded-lg font-bold font-mono ${size} ${alphaColour(code, hint)}` }, code === '?' ? '??' : code);
-            const optionRow = (e) => React.createElement("div", { key: e.label, className: "flex items-center justify-between gap-3 py-2" },
-                React.createElement("span", { className: "font-bold text-zinc-800 dark:text-zinc-100" }, e.label),
-                codeBadge(e.code, e.colourHint));
-
-            // Compact layout: input and result sit at the top so both stay visible above the phone keyboard
-            return React.createElement("div", { className: "px-1 pt-0 pb-32 md:p-8 max-w-2xl mx-auto space-y-3" },
-                React.createElement("div", { className: "flex items-baseline justify-between gap-3 px-1" },
-                    React.createElement("h2", { className: "text-lg font-bold text-zinc-900 dark:text-white" }, "Alpha Codes ", React.createElement("span", { className: "text-xs font-bold uppercase tracking-widest text-orange-500" }, "· warehouse")),
-                    React.createElement("div", { className: "flex items-center gap-3" },
-                        React.createElement("span", { className: "text-xs text-zinc-400 hidden sm:inline" }, "Enter = next label"),
-                        React.createElement("button", { onClick: () => setSharing(true), className: "flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm font-bold text-zinc-700 dark:text-zinc-200 active:scale-95", title: "Share with colleagues" }, React.createElement(QrCode, { size: 16 }), "Share"))
+            return React.createElement("div", { className: "p-4 md:p-8 pb-32 max-w-4xl mx-auto space-y-5" },
+                React.createElement("div", null,
+                    React.createElement("p", { className: "text-xs font-bold uppercase tracking-widest text-pink-500 mb-1" }, "Leonida"),
+                    React.createElement("h2", { className: "text-3xl md:text-4xl font-bold tracking-tight text-zinc-900 dark:text-white" }, "GTA 6 Map Locator"),
+                    React.createElement("p", { className: "text-sm text-zinc-500 dark:text-zinc-400 mt-1" }, "Upload a screenshot and AI works out where it is on the map.")
                 ),
-                scanning && React.createElement(ScanMode, { overrides, onClose: closeScan, onScanned: handleScanned }),
-                sharing && React.createElement(AlphaShareModal, { overrides, onClose: () => setSharing(false) }),
-                React.createElement("button", { onClick: () => setScanning(true), className: "w-full h-16 rounded-3xl bg-gradient-to-br from-orange-500 to-amber-500 text-white text-xl font-black flex items-center justify-center gap-3 shadow-lg shadow-orange-500/30 active:scale-[0.98] transition-transform" }, React.createElement(ScanLine, { size: 26 }), "Scan mode"),
-                React.createElement("div", { className: "relative" },
-                    React.createElement("input", { ref: inputRef, autoFocus: true, value: query, onChange: e => setQuery(e.target.value.toUpperCase()), onFocus: e => e.target.select(), onKeyDown: e => { if (e.key === 'Enter') remember(); if (e.key === 'Escape') setQuery(""); }, placeholder: "Postcode", autoCapitalize: "characters", autoCorrect: "off", autoComplete: "off", spellCheck: false, enterKeyHint: "done", className: "w-full h-24 md:h-28 pl-5 pr-16 rounded-3xl bg-white dark:bg-zinc-900 border-4 border-zinc-200 dark:border-zinc-700 text-5xl md:text-6xl font-black tracking-wider font-mono text-zinc-900 dark:text-white placeholder:text-zinc-300 dark:placeholder:text-zinc-700 placeholder:font-sans placeholder:font-bold placeholder:tracking-normal focus:outline-none focus:border-orange-400 shadow-md" }),
-                    query && React.createElement("button", { onClick: () => { setQuery(""); inputRef.current?.focus(); }, className: "absolute right-3 top-1/2 -translate-y-1/2 w-12 h-12 flex items-center justify-center rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-500 active:scale-90", title: "Clear" }, React.createElement(X, { size: 26 }))
+                React.createElement("input", { ref: shotInputRef, type: "file", accept: "image/*", className: "hidden", onChange: e => { handleShotFile(e.target.files[0]); e.target.value = ''; } }),
+                React.createElement("input", { ref: mapInputRef, type: "file", accept: "image/*", className: "hidden", onChange: e => { handleMapFile(e.target.files[0]); e.target.value = ''; } }),
+                // Upload area
+                React.createElement("div", {
+                    onClick: () => !busy && shotInputRef.current?.click(),
+                    onDragOver: e => { e.preventDefault(); setDragOver(true); }, onDragLeave: () => setDragOver(false),
+                    onDrop: e => { e.preventDefault(); setDragOver(false); if (!busy) handleShotFile(e.dataTransfer.files[0]); },
+                    className: `relative cursor-pointer overflow-hidden rounded-3xl border-2 border-dashed transition-colors ${dragOver ? 'border-pink-400 bg-pink-50 dark:bg-pink-500/10' : 'border-zinc-300 dark:border-zinc-700 hover:border-pink-400 bg-white/60 dark:bg-zinc-900/40'}`
+                },
+                    shot
+                        ? React.createElement("div", { className: "relative" },
+                            React.createElement("img", { src: shot, alt: "Your screenshot", className: "w-full max-h-[420px] object-contain bg-black" }),
+                            busy && React.createElement("div", { className: "absolute inset-0 bg-black/50 flex flex-col items-center justify-center text-white gap-2" }, React.createElement(Loader2, { size: 32, className: "animate-spin" }), React.createElement("span", { className: "font-semibold" }, "Studying the scenery...")),
+                            !busy && React.createElement("span", { className: "absolute bottom-3 right-3 px-3 py-1.5 rounded-full bg-black/60 text-white text-xs font-semibold" }, "Tap to try another"))
+                        : React.createElement("div", { className: "p-10 md:p-14 text-center" },
+                            React.createElement("div", { className: "w-14 h-14 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-pink-500 to-orange-400 flex items-center justify-center text-white shadow-lg shadow-pink-500/30" }, React.createElement(ImagePlus, { size: 26 })),
+                            React.createElement("p", { className: "text-lg font-bold text-zinc-900 dark:text-white" }, "Upload a GTA 6 screenshot"),
+                            React.createElement("p", { className: "text-sm text-zinc-500 mt-1" }, "Tap to choose, drag it in, or paste with Ctrl+V."))
                 ),
+                error && React.createElement("div", { className: "flex items-start gap-2 p-3 rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-sm text-red-700 dark:text-red-300" }, React.createElement(AlertCircle, { size: 16, className: "shrink-0 mt-0.5" }), React.createElement("span", { className: "flex-1" }, error), React.createElement("button", { onClick: () => setError(null) }, React.createElement(X, { size: 14 }))),
+
                 // Result
-                !query && React.createElement("div", { className: "h-32 md:h-48 rounded-3xl border-4 border-dashed border-zinc-200 dark:border-zinc-800 flex items-center justify-center text-center px-6 text-zinc-400 text-base font-medium" }, "Type the postcode from the label. The letters alone (e.g. LS) are usually enough."),
-                result.status === 'match' && (result.entry.code === '?'
-                    ? React.createElement("div", { className: `h-32 md:h-48 rounded-3xl flex flex-col items-center justify-center text-center px-4 ${alphaColour('?', result.entry.colourHint)}` },
-                        React.createElement("span", { className: "text-6xl font-black" }, "??"),
-                        React.createElement("span", { className: "text-sm font-semibold mt-1" }, `${result.entry.label}: not readable on the sheet photo. Set it in Full sheet below.`))
-                    : React.createElement("div", { className: `relative h-32 md:h-48 rounded-3xl flex items-center justify-center shadow-lg ${alphaColour(result.entry.code)}` },
-                        React.createElement("span", { className: "absolute top-3 left-4 text-sm font-bold opacity-70" }, result.entry.label),
-                        React.createElement("span", { className: `${result.entry.code.length <= 3 ? 'text-[6rem] md:text-[8rem]' : result.entry.code.length === 4 ? 'text-[4.75rem] md:text-[6.5rem]' : 'text-[3.25rem] md:text-[5rem]'} leading-none font-black font-mono tracking-tight` }, result.entry.code))),
-                result.status === 'needDistrict' && React.createElement("div", { className: "rounded-3xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-5" },
-                    React.createElement("p", { className: "text-sm font-semibold text-zinc-600 dark:text-zinc-300 mb-2" }, `${result.area} is split by district. Keep typing the number:`),
-                    React.createElement("div", { className: "divide-y divide-zinc-100 dark:divide-zinc-800" }, result.options.map(optionRow))),
-                result.status === 'partial' && React.createElement("div", { className: "rounded-3xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-5" },
-                    React.createElement("p", { className: "text-xs font-bold uppercase tracking-widest text-zinc-400 mb-1" }, "Areas starting with " + parsePostcode(query).area),
-                    React.createElement("div", { className: "divide-y divide-zinc-100 dark:divide-zinc-800 max-h-72 overflow-y-auto custom-scrollbar" }, result.options.map(optionRow))),
-                result.status === 'none' && React.createElement("div", { className: "rounded-3xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 p-5 text-center" },
-                    React.createElement("p", { className: "font-bold text-red-700 dark:text-red-300" }, result.district != null && result.options ? `${result.area}${result.district} isn't on the sheet` : `${result.area} isn't on the sheet`),
-                    React.createElement("p", { className: "text-sm text-red-600/80 dark:text-red-300/80 mt-1" }, "Double-check the label or ask a team lead."),
-                    result.options && React.createElement("div", { className: "divide-y divide-red-100 dark:divide-red-500/10 mt-3 text-left" }, result.options.map(optionRow))),
-                // Recent
-                recent.length > 0 && React.createElement("div", null,
-                    React.createElement("p", { className: "text-[11px] font-bold uppercase tracking-widest text-zinc-400 mb-2" }, "Recent"),
-                    React.createElement("div", { className: "flex flex-wrap gap-2" }, recent.map(r => React.createElement("button", { key: r.q, onClick: () => { setQuery(r.q); inputRef.current?.focus(); }, className: "flex items-center gap-2 pl-3 pr-1.5 py-1.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm font-mono font-semibold text-zinc-700 dark:text-zinc-200" }, r.q, codeBadge(r.code, r.hint, "text-xs px-2 py-0.5"))))
-                ),
-                // Unclear entries to fill in
-                unclear.length > 0 && React.createElement("div", { className: "rounded-2xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 p-4" },
-                    React.createElement("p", { className: "text-sm font-semibold text-amber-800 dark:text-amber-300" }, `${unclear.length} codes weren't readable on the photo: ${unclear.map(e => e.label).join(', ')}.`),
-                    React.createElement("p", { className: "text-xs text-amber-700/80 dark:text-amber-300/70 mt-0.5" }, "Open the full sheet below and tap one to set its code.")
-                ),
-                // Full sheet
-                React.createElement("div", { className: "rounded-3xl bg-white/80 dark:bg-zinc-900/60 border border-zinc-200 dark:border-white/5" },
-                    React.createElement("button", { onClick: () => setShowSheet(!showSheet), className: "w-full flex items-center justify-between p-4 text-sm font-bold text-zinc-700 dark:text-zinc-200" },
-                        `Full sheet · ${ALPHA_SHEET.length} entries`, React.createElement(ChevronRight, { size: 18, className: `transition-transform ${showSheet ? 'rotate-90' : ''}` })),
-                    showSheet && React.createElement("div", { className: "px-4 pb-4 grid grid-cols-2 sm:grid-cols-3 gap-2" }, ALPHA_SHEET.map(e => {
-                        const code = overrides[e.label] || e.code;
-                        return editing === e.label
-                            ? React.createElement("div", { key: e.label, className: "col-span-2 sm:col-span-3 flex items-center gap-2 p-2 rounded-xl border-2 border-orange-400" },
-                                React.createElement("span", { className: "font-bold text-sm text-zinc-800 dark:text-zinc-100 shrink-0" }, e.label),
-                                React.createElement("input", { autoFocus: true, value: editValue, onChange: ev => setEditValue(ev.target.value.toUpperCase()), onKeyDown: ev => { if (ev.key === 'Enter') saveEdit(); if (ev.key === 'Escape') setEditing(null); }, placeholder: "Code, e.g. C79", className: "flex-1 min-w-0 px-2 py-1.5 rounded-lg bg-zinc-50 dark:bg-black/40 border border-zinc-200 dark:border-zinc-700 text-base font-mono font-bold text-zinc-900 dark:text-white focus:outline-none" }),
-                                React.createElement("button", { onClick: saveEdit, className: "px-3 py-1.5 rounded-lg bg-orange-500 text-white text-sm font-bold" }, "Save"))
-                            : React.createElement("button", { key: e.label, onClick: () => { setEditing(e.label); setEditValue(code === '?' ? '' : code); }, title: "Tap to correct this code", className: `flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-left ${code === '?' ? 'border-amber-300 bg-amber-50 dark:bg-amber-500/10' : 'border-zinc-100 dark:border-zinc-800 bg-white dark:bg-zinc-900'}` },
-                                React.createElement("span", { className: "text-xs font-bold text-zinc-700 dark:text-zinc-200 break-all" }, e.label, overrides[e.label] ? ' ✎' : ''),
-                                codeBadge(code, e.colourHint, "text-xs px-2 py-0.5 shrink-0"));
-                    }))
-                )
+                result && (result.found === false
+                    ? React.createElement("div", { className: card },
+                        React.createElement("p", { className: "font-bold text-zinc-900 dark:text-white" }, "Couldn't place this one"),
+                        React.createElement("p", { className: "text-sm text-zinc-600 dark:text-zinc-300 mt-1" }, result.summary || "There aren't enough clues in this screenshot. Try one showing a street sign, a landmark or more of the skyline."))
+                    : React.createElement("div", { className: "rounded-3xl bg-gradient-to-br from-pink-500 via-fuchsia-600 to-orange-500 p-6 text-white shadow-xl shadow-pink-500/20" },
+                        React.createElement("div", { className: "flex flex-wrap items-center gap-2 mb-2" },
+                            React.createElement("span", { className: "text-xs font-bold uppercase tracking-widest text-white/80 flex items-center gap-1.5" }, React.createElement(MapPin, { size: 14 }), result.region || "Leonida"),
+                            result.confidence && React.createElement("span", { className: `text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full ${GTA_CONFIDENCE[String(result.confidence).toLowerCase()] || GTA_CONFIDENCE.low}` }, `${result.confidence} confidence`)),
+                        React.createElement("h3", { className: "text-3xl md:text-4xl font-black leading-tight" }, result.area || "Unknown area"),
+                        result.inspiration && React.createElement("p", { className: "text-sm text-white/85 mt-1" }, `Based on: ${result.inspiration}`),
+                        result.summary && React.createElement("p", { className: "text-[15px] text-white/95 mt-3 leading-relaxed" }, result.summary))),
+                result && result.found !== false && React.createElement("div", { className: `${card} space-y-4` },
+                    result.directions && React.createElement("div", { className: "flex gap-3" }, React.createElement(Navigation, { size: 18, className: "text-pink-500 shrink-0 mt-0.5" }), React.createElement("p", { className: "text-sm text-zinc-700 dark:text-zinc-200" }, result.directions)),
+                    list("Nearby landmarks", result.landmarks),
+                    list("Clues spotted in your screenshot", result.clues),
+                    Array.isArray(result.alternatives) && result.alternatives.length > 0 && list("Could also be", result.alternatives.map(a => typeof a === 'string' ? a : `${a.area}${a.why ? ' (' + a.why + ')' : ''}`)),
+                    React.createElement("p", { className: "text-[11px] text-zinc-400 pt-2 border-t border-zinc-100 dark:border-zinc-800" }, "AI's best guess from the scenery. Check it against the in-game map.")),
+
+                // Map with pin
+                React.createElement("div", { className: card },
+                    React.createElement("div", { className: "flex flex-wrap items-center justify-between gap-2 mb-3" },
+                        React.createElement("h3", { className: "text-xs font-bold uppercase tracking-widest text-zinc-500 flex items-center gap-2" }, React.createElement(Crosshair, { size: 14, className: "text-pink-500" }), "Your map"),
+                        React.createElement("div", { className: "flex gap-2" },
+                            mapImage && point && React.createElement("button", { onClick: () => setZoomed(!zoomed), className: "flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300" }, React.createElement(zoomed ? ZoomOut : ZoomIn, { size: 14 }), zoomed ? "Whole map" : "Zoom to pin"),
+                            React.createElement("button", { onClick: () => mapInputRef.current?.click(), className: "text-xs font-semibold px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300" }, mapImage ? "Change map" : "Add map image"),
+                            mapImage && React.createElement("button", { onClick: removeMap, className: "text-xs font-semibold px-3 py-1.5 rounded-lg text-zinc-400 hover:text-red-500" }, "Remove"))),
+                    mapImage
+                        ? React.createElement("div", { ref: mapScrollRef, className: `relative rounded-2xl overflow-auto bg-zinc-900 ${zoomed ? 'max-h-[70vh]' : ''}` },
+                            React.createElement("div", { className: "relative", style: { width: zoomed ? '250%' : '100%' } },
+                                React.createElement("img", { src: mapImage, alt: "GTA 6 map", className: "w-full h-auto block select-none", draggable: false }),
+                                point && React.createElement("div", { className: "absolute -translate-x-1/2 -translate-y-full pointer-events-none", style: { left: `${point.x}%`, top: `${point.y}%` } },
+                                    React.createElement("span", { className: "absolute left-1/2 bottom-0 -translate-x-1/2 translate-y-1/2 w-10 h-10 rounded-full bg-pink-500/40 animate-ping" }),
+                                    React.createElement(MapPin, { size: 40, className: "relative text-pink-500 drop-shadow-[0_2px_4px_rgba(0,0,0,0.6)]", fill: "currentColor", stroke: "white", strokeWidth: 1.5 }))),
+                            result && result.found !== false && !point && React.createElement("p", { className: "absolute top-3 left-3 right-3 text-xs font-semibold text-white bg-black/60 rounded-lg px-3 py-2" }, "AI couldn't pin this one on the map. Use the area and landmarks above."))
+                        : React.createElement("p", { className: "text-sm text-zinc-500 dark:text-zinc-400" }, "Optional: add a picture of the GTA 6 map (e.g. a screenshot of the in-game pause map). The AI will then drop a pin on it showing where your screenshot was taken. It's saved on this device.")),
+
+                // History
+                history.length > 0 && React.createElement("div", { className: card },
+                    React.createElement("div", { className: "flex items-center justify-between mb-3" },
+                        React.createElement("h3", { className: "text-xs font-bold uppercase tracking-widest text-zinc-500 flex items-center gap-2" }, React.createElement(Clock, { size: 14, className: "text-pink-500" }), "Recent lookups"),
+                        React.createElement("button", { onClick: () => { setHistory([]); saveLocal(historyKey, []); }, className: "text-xs font-semibold text-zinc-400 hover:text-red-500" }, "Clear")),
+                    React.createElement("div", { className: "grid grid-cols-2 sm:grid-cols-3 gap-3" }, history.map(h => React.createElement("button", { key: h.id, onClick: () => { setShot(h.thumb); setResult(h.result); setError(null); setZoomed(false); window.scrollTo({ top: 0, behavior: 'smooth' }); }, className: "text-left rounded-2xl overflow-hidden border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-pink-400 transition-colors" },
+                        h.thumb && React.createElement("img", { src: h.thumb, alt: "", className: "w-full h-24 object-cover" }),
+                        React.createElement("div", { className: "p-2.5" },
+                            React.createElement("p", { className: "text-sm font-bold text-zinc-800 dark:text-zinc-100 truncate" }, h.result?.found === false ? "Not placed" : (h.result?.area || "Unknown")),
+                            React.createElement("p", { className: "text-[11px] text-zinc-400 truncate" }, `${h.result?.region || ''}${h.result?.region ? ' · ' : ''}${new Date(h.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`))))))
             );
         };
 
@@ -2047,7 +1724,7 @@
             const tabConfig = {
                 dashboard: { label: "Dashboard", icon: Layout },
                 debtSprint: { label: "Debt Sprint", icon: PiggyBank },
-                alphaCodes: { label: "Alpha Codes", icon: ScanLine },
+                gtaMap: { label: "GTA 6 Map", icon: Gamepad2 },
                 ideaBoard: { label: "Idea Board", icon: Lightbulb },
                 braindump: { label: "Brain Dump", icon: Brain },
                 focus: { label: "Focus Timer", icon: Timer },
@@ -2071,9 +1748,6 @@
             const [user, setUser] = useState(null);
             const [showSettings, setShowSettings] = useState(false);
             const [showAssistant, setShowAssistant] = useState(false);
-            // A shared link (#alpha) opens the standalone Alpha Codes page, no login needed
-            const [alphaShare, setAlphaShare] = useState(readAlphaShareHash);
-            useEffect(() => { const onHash = () => setAlphaShare(readAlphaShareHash()); window.addEventListener('hashchange', onHash); return () => window.removeEventListener('hashchange', onHash); }, []);
             const cloudRefs = useRef({ dumps: [], meals: [], books: [] });
             const suppressRealtimeRef = useRef(false);
             const saveTimerRef = useRef(null);
@@ -2408,7 +2082,19 @@ Respond with ONLY raw JSON, no markdown fences, no commentary, in this exact sha
             const handleUpdateBook = (item) => { setBooks(prev => prev.map(b => b.id === item.id ? item : b)); };
 
             const handleUpdateDashboard = (newData) => setDashboardData(newData);
-            const handleSetAlphaOverride = (label, code) => setDashboardData(prev => { const next = { ...(prev.alphaOverrides || {}) }; if (code) next[label] = code; else delete next[label]; return { ...prev, alphaOverrides: next }; });
+            const locateGtaScreenshot = async (screenshot, mapImage) => {
+                const toPart = (dataUrl) => { const [meta, data] = dataUrl.split(','); return { type: 'image', data, mime_type: meta.match(/data:(.*?);/)[1] }; };
+                const prompt = `You are an expert on the map of Grand Theft Auto VI (GTA 6), set in the fictional US state of Leonida (Rockstar's take on Florida). Its regions include Vice City and its neighbourhoods, the Leonida Keys, Grassrivers, Port Gellhorn, Ambrosia and Mount Kalaga National Park; use your knowledge and web search for the released game's map and community guides. The FIRST image is a screenshot from the game.${mapImage ? ' The SECOND image is a map of the game world.' : ''}
+
+Work out where the screenshot was taken. Look for street and shop signs, landmarks, skyline, coastline, beaches, swamps, bridges, highways, building styles and vegetation. Do not invent details: if you're unsure, say so, lower the confidence and list alternatives. If the first image is not from GTA 6, set "found" to false and explain in "summary".
+${mapImage ? 'Also mark the location on the SECOND image: give "point" as {"x": 0-1000, "y": 0-1000}, where x is the horizontal position from the left edge and y the vertical position from the top edge of that map image (0 = left/top, 1000 = right/bottom). Use null if you cannot place it.' : 'Set "point" to null.'}
+
+Respond with ONLY raw JSON, no markdown fences, in this exact shape: {"found": boolean, "region": string, "area": string (the specific neighbourhood or spot), "inspiration": string (the real-world place it's based on, or ""), "summary": string (2-3 sentences explaining why), "landmarks": [string] (notable places nearby), "clues": [string] (what in the screenshot gave it away), "directions": string (how to find it in game, e.g. relative to well-known places), "confidence": "high" | "medium" | "low", "alternatives": [{"area": string, "why": string}], "point": {"x": number, "y": number} | null}`;
+                const input = [{ type: 'text', text: prompt }, toPart(screenshot), ...(mapImage ? [toPart(mapImage)] : [])];
+                // Web search helps with a newly released map; if the model won't combine it with images, retry without
+                try { return await callGemini(input, true); }
+                catch (e) { if (/API key|Settings/i.test(e.message)) throw e; return await callGemini(input, false); }
+            };
             const handleUpdateShiftTracker = (updater) => setDashboardData(prev => ({ ...prev, shiftTracker: updater(getShiftTracker(prev)) }));
             const handleUpdateDailyPlan = (newData) => setDailyPlan(newData);
 
@@ -2424,7 +2110,6 @@ Respond with ONLY raw JSON, no markdown fences, no commentary, in this exact sha
             const handleDeleteIdeaNote = (id) => setIdeaNotes(prev => prev.filter(n => n.id !== id));
 
 
-            if (alphaShare) return React.createElement(AlphaSharePage, { linkOverrides: alphaShare.overrides });
 
             if (!user) return React.createElement(React.Fragment, null,
                 React.createElement(LandingPage, { onLoginSuccess: handleLoginSuccess, onGuestLogin: handleLoginSuccess, onOpenSettings: () => setShowSettings(true) }),
@@ -2449,7 +2134,7 @@ Respond with ONLY raw JSON, no markdown fences, no commentary, in this exact sha
                 React.createElement(MobileTopBar, { handleLogout, user, darkMode, toggleDarkMode: () => setDarkMode(!darkMode), onProfileClick: () => setActiveTab('profile') }),
                 React.createElement(MobileNavBar, { activeTab, setActiveTab, tabConfig }),
                 React.createElement("main", { className: "md:ml-64 p-4 md:p-8 pb-28 md:pb-8 pt-20 md:pt-8 min-h-screen box-border overflow-x-hidden" },
-                    activeTab === 'alphaCodes' && React.createElement(AlphaCodeView, { overrides: dashboardData.alphaOverrides || {}, onSetOverride: handleSetAlphaOverride }),
+                    activeTab === 'gtaMap' && React.createElement(GtaMapView, { userId: user.id, onLocate: locateGtaScreenshot }),
                     activeTab === 'debtSprint' && React.createElement(DebtSprintView, { tracker: getShiftTracker(dashboardData), onUpdate: handleUpdateShiftTracker }),
                     activeTab === 'dashboard' && React.createElement(DashboardView, { onNavigate: setActiveTab, dashboardData, onUpdateDashboard: handleUpdateDashboard, meals, dumps, books }),
                     activeTab === 'ideaBoard' && React.createElement(IdeaBoardView, { notes: ideaNotes, onAdd: handleAddIdeaNote, onUpdate: handleUpdateIdeaNote, onDelete: handleDeleteIdeaNote }),
